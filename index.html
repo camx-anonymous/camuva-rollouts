@@ -132,9 +132,9 @@
 .drawer dd.ins{color:var(--ink)}
 .drawer dd .chip{vertical-align:middle;margin-left:4px}
 .drawer dd .cam{display:block;margin:0 0 5px}
-.drawer dd .case{font:500 11px/1 var(--mono);padding:4px 7px;border-radius:999px;background:var(--chipbg);color:var(--ink2);white-space:nowrap;margin-left:6px;vertical-align:middle}
-.drawer dd .case.id{background:var(--accent-soft);color:var(--accent)}
-.drawer dd .case.new{background:transparent;border:1px solid var(--line-hi)}
+.drawer .meta .case,.drawer dd .case{font:500 11px/1 var(--mono);padding:4px 7px;border-radius:999px;background:var(--chipbg);color:var(--ink2);white-space:nowrap;margin-left:6px;vertical-align:middle}
+.drawer .meta .case.id,.drawer dd .case.id{background:var(--accent-soft);color:var(--accent)}
+.drawer .meta .case.new,.drawer dd .case.new{background:transparent;border:1px solid var(--line-hi)}
 .drawer .close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;justify-content:center;border-radius:999px}
 .scrim{position:fixed;inset:0;background:rgba(20,15,5,.25);z-index:29;opacity:0;pointer-events:none;transition:opacity .18s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -340,7 +340,7 @@ function crop(v){const [x,y,w,h]=third(v),W=v.width||16,H=v.height||10,pw=w*W,ph
   return `width:${f(W/cw)};height:${f(H/ch)};left:${f(-cx/cw)};top:${f(-cy/ch)}`}
 function card(v){const oc=OUTCOME[v.outcome];
   return `<article class="dcard" data-i="${v.i}"><div class="thumb" title="Play the rollout">${v.poster?`<img src="${esc(v.poster)}" alt="" loading="lazy" style="${crop(v)}">`:''}<span class="play"><i></i></span>${oc?`<span class="tk ${oc[0]}">${oc[1]}</span>`:''}<span class="dur">${fmtT(v.seconds)}</span></div>
-    <div class="body"><div class="ttl">${esc(ep(v))}</div><div class="meta"><span class="cat">${esc(v.t.name)}</span><span>›</span><span>${esc(subName(v.t,subOf(v)))}</span></div></div></article>`}
+    <div class="body"><div class="ttl">${esc(ep(v))}</div></div></article>`}
 
 // the line under a group's heading: where the task's training data comes from and its share of the training tokens
 function srcLine(t){const src=t.srcNote||t.emb||(t.src?embName(t.src):null);
@@ -361,7 +361,7 @@ function render(){const scope=L.filter(inScope);
         if(!g.length)return;
         const s=succ(ga),tm=c.sub==='embodiment'?meanT(ga):null,instr=vals('instruction',ga)[0];
         g.forEach(v=>SHOWN.push(v.i));
-        h+=`<section class="grp"><div class="ghead"><h3>${esc(t.name)}<span class="sub">${esc(subName(t,k))}</span></h3>${c.sub==='embodiment'?caseTag(t,k,'case'):''}<span class="w">${g.length===ga.length?plural(ga.length,'rollout'):`${g.length} of ${plural(ga.length,'rollout')}`}</span>
+        h+=`<section class="grp"><div class="ghead"><h3>${esc(t.name)}<span class="sub">${esc(subName(t,k))}</span></h3>${c.sub==='embodiment'?caseTag(t,k,'case'):''}${g.length<ga.length?`<span class="w">${g.length} shown</span>`:''}
           <span class="rate"><span class="sr">${s.d?`<span class="bar"><i style="width:${Math.round(100*s.n/s.d)}%"></i></span><b>${s.n}/${s.d}</b> succeeded`:'not scored'}</span>${tm!=null?`<span class="tm">mean <b>${tm} s</b></span>`:''}</span>
           <div class="src">${srcLine(t)}</div>
           ${instr?`<div class="instr">“${esc(instr)}”</div>`:''}</div><div class="cards">${g.map(card).join('')}</div></section>`})})});
@@ -377,8 +377,7 @@ function placeCmp(){if(!CMP)return;const st=$('stage'),dl=$('drawerBody').queryS
 wide.addEventListener('change',placeCmp);
 function openCmp(v){closeCmp();const A=v.width&&v.height?v.width/v.height:16/9;
   const el=CMP=document.createElement('div');el.className='cmp';
-  el.innerHTML=`<div class="hd"><b>Rollout</b><span>${esc(v.t.name)} · ${esc(subName(v.t,subOf(v)))} · ep ${esc(String(v.episode??'').padStart(2,'0'))}</span></div>
-    <figure><figcaption>All views, synced</figcaption><div class="win"><video src="${esc(v.src)}"${v.poster?` poster="${esc(v.poster)}"`:''} muted loop playsinline preload="auto"></video></div></figure>
+  el.innerHTML=`<figure><div class="win"><video src="${esc(v.src)}"${v.poster?` poster="${esc(v.poster)}"`:''} muted loop playsinline preload="auto"></video></div></figure>
     ${v.instruction?`<div class="cap"><span class="k">Instruction</span><p>${esc(v.instruction)}</p></div>`:''}
     <div class="ctl"><button type="button" aria-label="Pause">❚❚</button><input type="range" min="0" max="1000" value="0" aria-label="Position in the clip"><button type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>`;
   const a=el.querySelector('video'),w=el.querySelector('.win'),[pp,fs]=el.querySelectorAll('.ctl button'),pos=el.querySelector('.ctl input');
@@ -396,19 +395,11 @@ function openCmp(v){closeCmp();const A=v.width&&v.height?v.width/v.height:16/9;
   if(a.readyState>=2)toggle();else a.addEventListener('loadeddata',()=>{if(CMP===el)toggle()},{once:true})}
 
 function drawer(i){const v=L[i];if(!v)return;S.open=i;const t=v.t,c=t.cat,oc=OUTCOME[v.outcome],k=SHOWN.indexOf(i);
-  const src=t.srcNote||(t.src?embName(t.src):null);
-  const kv=[['Outcome',oc?`<span class="chip ${oc[0]}">${oc[1]}</span>`:'<span class="dim">not scored</span>'],
-    ['Evaluation',esc(c.name)+(c.sub==='embodiment'?caseTag(t,v.rig,'case'):'')],
-    ['Task',esc(t.name)+(src?` <span class="dim">· trained on ${esc(src)}${t.share!=null?`, ${t.share.toFixed(1)}% of tokens`:''}</span>`:'')],
-    v.instruction?['Instruction','“'+esc(v.instruction)+'”','ins']:null,
-    v.policy?['Policy',esc(polName(v.policy))]:null,['Embodiment',esc(embName(v.rig))],v.robot?['Robot',esc(v.robot)]:null,
-    ['Duration',esc(fmtT(v.seconds))],
-    (v.views||[]).length?['Cameras',v.views.map(x=>`<span class="cam">${esc(x.label)} <span class="chip ${x.fed?'in':'out'}">${x.fed?'policy input':'viewer only'}</span></span>`).join('')]:null,
-    ['Clip',`<a href="${esc(v.src)}" target="_blank" rel="noopener">mp4</a>${v.width&&v.height?` <span class="dim">${v.width}×${v.height}</span>`:''}`],
-    v.note?['Note',esc(v.note)]:null].filter(Boolean);
-  $('drawerBody').innerHTML=`<div class="kicker">Rollout record</div><h3>${esc(ep(v))}</h3>
-    <div class="meta"><span class="cat">${esc(t.name)}</span><span>›</span><span>${esc(subName(t,subOf(v)))}</span>${c.sub==='embodiment'&&v.policy?`<span>·</span><span>${esc(polName(v.policy))}</span>`:''}</div>
-    ${SHOWN.length>1&&k>=0?`<div class="acts"><button type="button" id="prev">‹ Previous</button><button type="button" id="next">Next ›</button><span class="n">${k+1} of ${SHOWN.length}</span></div>`:''}
+    const kv=[['Outcome',oc?`<span class="chip ${oc[0]}">${oc[1]}</span>`:'<span class="dim">not scored</span>'],
+    v.robot?['Robot',esc(v.robot)]:null].filter(Boolean);
+  $('drawerBody').innerHTML=`<h3>${esc(ep(v))}</h3>
+    <div class="meta"><span class="cat">${esc(t.name)}</span><span>›</span><span>${esc(subName(t,subOf(v)))}</span>${c.sub==='embodiment'&&v.policy?`<span>·</span><span>${esc(polName(v.policy))}</span>`:''}${c.sub==='embodiment'?caseTag(t,v.rig,'case'):''}</div>
+    ${SHOWN.length>1&&k>=0?`<div class="acts"><button type="button" id="prev">‹ Previous</button><button type="button" id="next">Next ›</button></div>`:''}
     <dl>${kv.map(([k,v,c])=>`<dt>${k}</dt><dd${c?` class="${c}"`:''}>${v}</dd>`).join('')}</dl>`;
   const p=$('prev'),n=$('next');if(p){p.onclick=()=>step(-1);n.onclick=()=>step(1)}
   $('drawer').classList.add('open');$('scrim').classList.add('show');openCmp(v)}
